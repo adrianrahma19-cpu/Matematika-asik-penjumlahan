@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MathRacer Junior - Game Edukasi Matematika</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter & Fredoka -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tone.js untuk Efek Suara Mesin Mobil Balap -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Canvas Confetti untuk Perayaan Juara -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #86efac 55%, #4ade80 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animasi Jalan Raya Vertikal Bergerak dari Atas ke Bawah */
+    @keyframes roadScrollVertical {
+      0% { background-position-y: 0px; }
+      100% { background-position-y: 120px; }
+    }
+
+    .road-lane {
+      background-color: #334155;
+      background-image: linear-gradient(180deg, #f8fafc 50%, transparent 50%);
+      background-size: 8px 120px;
+      background-repeat: repeat-y;
+      background-position: center 0;
+      animation: roadScrollVertical 0.75s linear infinite;
+      border-left: 8px solid #ef4444;
+      border-right: 8px solid #ef4444;
+      box-shadow: inset 4px 0 12px rgba(0, 0, 0, 0.45), inset -4px 0 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .road-paused {
+      animation-play-state: paused;
+    }
+
+    /* Efek Tombol 3D Khas Game Anak */
+    .btn-game {
+      transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+      touch-action: manipulation;
+    }
+    .btn-game:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    /* Animasi Mobil Melaju & Getaran Mesin Vertikal */
+    @keyframes carBounceVertical {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-1.5px); }
+    }
+    .car-vibrate {
+      animation: carBounceVertical 0.28s ease-in-out infinite;
+    }
+
+    /* Animasi Manuver Menyalip ke Sisi Kiri */
+    @keyframes sideOvertakeLeft {
+      0% {
+        transform: translate(0px, 0px) rotate(0deg) scale(1);
+        filter: drop-shadow(0 0 0px #facc15);
+      }
+      22% {
+        transform: translate(-115px, -22px) rotate(-14deg) scale(1.04);
+        filter: drop-shadow(0 12px 10px #f97316);
+      }
+      55% {
+        transform: translate(-115px, -65px) rotate(0deg) scale(1.06);
+        filter: drop-shadow(0 22px 14px #facc15);
+      }
+      82% {
+        transform: translate(0px, -28px) rotate(12deg) scale(1.02);
+      }
+      100% {
+        transform: translate(0px, 0px) rotate(0deg) scale(1);
+        filter: drop-shadow(0 0 0px #facc15);
+      }
+    }
+    .overtake-left {
+      animation: sideOvertakeLeft 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30 !important;
+    }
+
+    /* Animasi Manuver Menyalip ke Sisi Kanan */
+    @keyframes sideOvertakeRight {
+      0% {
+        transform: translate(0px, 0px) rotate(0deg) scale(1);
+        filter: drop-shadow(0 0 0px #facc15);
+      }
+      22% {
+        transform: translate(115px, -22px) rotate(14deg) scale(1.04);
+        filter: drop-shadow(0 12px 10px #f97316);
+      }
+      55% {
+        transform: translate(115px, -65px) rotate(0deg) scale(1.06);
+        filter: drop-shadow(0 22px 14px #facc15);
+      }
+      82% {
+        transform: translate(0px, -28px) rotate(-12deg) scale(1.02);
+      }
+      100% {
+        transform: translate(0px, 0px) rotate(0deg) scale(1);
+        filter: drop-shadow(0 0 0px #facc15);
+      }
+    }
+    .overtake-right {
+      animation: sideOvertakeRight 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 30 !important;
+    }
+
+    /* Animasi Mobil yang Disalip Meluncur Mundur ke Bawah Pemain */
+    @keyframes passedCarSlideDown {
+      0% {
+        transform: translateY(-280px);
+        opacity: 1;
+      }
+      55% {
+        transform: translateY(-140px);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0px);
+        opacity: 1;
+      }
+    }
+    .passed-slide-back {
+      animation: passedCarSlideDown 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animasi Mobil Lawan Baru Muncul dari Atas */
+    @keyframes rivalApproachVertical {
+      0% {
+        transform: translateY(-240px);
+        opacity: 0;
+      }
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .rival-enter {
+      animation: rivalApproachVertical 0.55s ease-out 0.35s both;
+    }
+
+    /* Animasi Goyang saat Jawaban Salah */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake-error {
+      animation: shakeError 0.4s ease-in-out;
+    }
+
+    /* Animasi Awan Melayang */
+    @keyframes cloudFloat {
+      0% { transform: translateX(-15vw); }
+      100% { transform: translateX(115vw); }
+    }
+    .cloud {
+      position: fixed;
+      z-index: 0;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    /* Kontainer gambar/SVG mobil bersih */
+    .car-image-container {
+      background: transparent !important;
+    }
+    .car-sprite {
+      background: transparent !important;
+      border-radius: 12px;
+      object-fit: contain;
+      width: 135px !important;
+      height: 202px !important;
+    }
+    @media (min-width: 640px) {
+      .car-sprite {
+        width: 190px !important;
+        height: 285px !important;
+      }
+    }
+
+    /* Penyesuaian skala khusus tampilan 2 Pemain berdampingan (kiri & kanan) di layar sempit */
+    @media (max-width: 767px) {
+      .two-player-landscape .car-sprite {
+        width: 105px !important;
+        height: 158px !important;
+      }
+      .two-player-landscape .road-lane {
+        height: 310px !important;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-2 sm:p-4 text-slate-800 relative">
+
+  <!-- Dekorasi Awan Ceria di Latar Belakang -->
+  <div class="cloud top-6 text-white text-6xl" style="animation: cloudFloat 35s linear infinite;">☁️</div>
+  <div class="cloud top-20 text-white text-5xl" style="animation: cloudFloat 48s linear infinite; animation-delay: -15s;">☁️</div>
+  <div class="cloud top-10 text-white text-7xl" style="animation: cloudFloat 55s linear infinite; animation-delay: -30s;">☁️</div>
+
+  <!-- =====================================================================
+       1. LAYAR REGISTRASI & PILIH MODE + LEVEL (START SCREEN)
+       ===================================================================== -->
+  <div id="setup-screen" class="relative z-10 w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-yellow-400 p-5 sm:p-8 my-auto transition-all">
+    <!-- Header Judul -->
+    <div class="text-center mb-5">
+      <div class="inline-flex items-center justify-center bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 text-white px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wider shadow-md mb-2">
+        🏁 GAME EDUKASI MATEMATIKA 🏁
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm">
+        MathRacer Junior
+      </h1>
+      <p class="text-slate-600 text-sm sm:text-base mt-1 font-medium">
+        Pilih level, jawab penjumlahan cepat, salip 10 mobil, dan jadilah Juara 1!
+      </p>
+    </div>
+
+    <!-- Pilihan Level Permainan (Level 1, Level 2, Level 3) -->
+    <div class="mb-5">
+      <label class="block text-center font-bold text-slate-700 mb-2 text-base sm:text-lg">Pilih Level Tantangan:</label>
+      <div class="grid grid-cols-3 gap-2 sm:gap-3">
+        <button type="button" id="btn-level-1" onclick="selectLevel(1)"
+          class="btn-game flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-2xl border-4 border-emerald-500 bg-emerald-50 text-emerald-800 font-bold text-center">
+          <span class="text-xl sm:text-2xl mb-0.5">⭐</span>
+          <span class="text-sm sm:text-base font-extrabold">Level 1</span>
+          <span class="text-[11px] sm:text-xs font-semibold text-emerald-700 mt-0.5">1 Angka + 1 Angka</span>
+          <span class="mt-1 px-2 py-0.5 rounded-full bg-emerald-200/80 text-[10px] font-extrabold text-emerald-900">⏱️ 100 Detik</span>
+        </button>
+
+        <button type="button" id="btn-level-2" onclick="selectLevel(2)"
+          class="btn-game flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold text-center">
+          <span class="text-xl sm:text-2xl mb-0.5">⭐⭐</span>
+          <span class="text-sm sm:text-base font-extrabold">Level 2</span>
+          <span class="text-[11px] sm:text-xs font-semibold text-slate-500 mt-0.5">2 Angka + 1 Angka</span>
+          <span class="mt-1 px-2 py-0.5 rounded-full bg-slate-200 text-[10px] font-extrabold text-slate-700">⏱️ 100 Detik</span>
+        </button>
+
+        <button type="button" id="btn-level-3" onclick="selectLevel(3)"
+          class="btn-game flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold text-center">
+          <span class="text-xl sm:text-2xl mb-0.5">⭐⭐⭐</span>
+          <span class="text-sm sm:text-base font-extrabold">Level 3</span>
+          <span class="text-[11px] sm:text-xs font-semibold text-slate-500 mt-0.5">2 Angka + 2 Angka</span>
+          <span class="mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-[10px] font-extrabold text-amber-800">⏱️ 5 Menit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pilihan Mode Permainan (1 Player vs 2 Player) -->
+    <div class="mb-5">
+      <label class="block text-center font-bold text-slate-700 mb-2 text-base sm:text-lg">Pilih Mode Balapan:</label>
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <button type="button" id="btn-mode-1" onclick="selectMode(1)"
+          class="btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-blue-500 bg-blue-50 text-blue-700 font-bold">
+          <span class="text-2xl sm:text-3xl mb-1">🏎️</span>
+          <span class="text-base sm:text-lg">1 Pemain</span>
+          <span class="text-xs font-normal text-blue-600">Mode Solo</span>
+        </button>
+        <button type="button" id="btn-mode-2" onclick="selectMode(2)"
+          class="btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold">
+          <span class="text-2xl sm:text-3xl mb-1">🏎️🆚🏎️</span>
+          <span class="text-base sm:text-lg">2 Pemain</span>
+          <span class="text-xs font-normal text-slate-500">Balapan Berdua</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Form Data Pemain -->
+    <div id="players-form-container" class="grid grid-cols-1 gap-4 mb-5">
+      <!-- Kartu Input Pemain 1 -->
+      <div class="bg-blue-50/80 border-2 border-blue-300 rounded-2xl p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">PEMBALAP 1</span>
+          <span class="text-sm font-semibold text-blue-800">Isi Identitasmu</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pembalap *</label>
+            <input type="text" id="p1-name" maxlength="12" placeholder="Contoh: Budi"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-blue-300 focus:border-blue-600 focus:outline-none font-bold text-slate-800 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Gender *</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="p1-boy" onclick="selectGender(1, 'L')"
+                class="gender-btn-p1 py-2.5 px-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1 transition">
+                👦 Laki-laki
+              </button>
+              <button type="button" id="p1-girl" onclick="selectGender(1, 'P')"
+                class="gender-btn-p1 py-2.5 px-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1 transition">
+                👧 Perempuan
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- Pilihan Warna Mobil Pemain 1 -->
+        <div class="mt-3">
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Pilih Warna Mobil:</label>
+          <div id="p1-color-picker" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Kartu Input Pemain 2 -->
+      <div id="p2-form-card" class="hidden bg-rose-50/80 border-2 border-rose-300 rounded-2xl p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">PEMBALAP 2</span>
+          <span class="text-sm font-semibold text-rose-800">Isi Identitasmu</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pembalap *</label>
+            <input type="text" id="p2-name" maxlength="12" placeholder="Contoh: Sari"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-rose-300 focus:border-rose-600 focus:outline-none font-bold text-slate-800 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Gender *</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="p2-boy" onclick="selectGender(2, 'L')"
+                class="gender-btn-p2 py-2.5 px-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1 transition">
+                👦 Laki-laki
+              </button>
+              <button type="button" id="p2-girl" onclick="selectGender(2, 'P')"
+                class="gender-btn-p2 py-2.5 px-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1 transition">
+                👧 Perempuan
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- Pilihan Warna Mobil Pemain 2 -->
+        <div class="mt-3">
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Pilih Warna Mobil:</label>
+          <div id="p2-color-picker" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kotak Pesan Validasi -->
+    <div id="setup-error" class="hidden mb-4 p-3 rounded-xl bg-red-100 border-2 border-red-400 text-red-700 text-center font-bold text-sm">
+      ⚠️ Harap isi nama dan pilih gender terlebih dahulu!
+    </div>
+
+    <!-- Informasi Aturan Singkat Dinamis Sesuai Level -->
+    <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 mb-5 text-xs sm:text-sm text-amber-900 flex flex-wrap justify-around gap-2 text-center font-medium">
+      <span>🎯 Level: <b id="info-level-label">Level 1</b></span>
+      <span>⏱️ Waktu: <b id="info-time-label">100 Detik</b></span>
+      <span>🚗 Target: <b>Salip 10 Mobil</b></span>
+      <span>❤️ Nyawa: <b>2 Kesempatan</b></span>
+      <span>➕ Soal: <b id="info-math-label">1 Angka + 1 Angka</b></span>
+    </div>
+
+    <!-- Tombol Mulai Balapan -->
+    <button type="button" onclick="validateAndStart()"
+      class="btn-game w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-xl sm:text-2xl tracking-wide shadow-lg flex items-center justify-center gap-2">
+      <span>🚦 MULAI BALAPAN!</span>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       2. LAYAR ARENA BALAPAN (GAME SCREEN)
+       ===================================================================== -->
+  <div id="game-screen" class="hidden relative z-10 w-full max-w-6xl flex flex-col gap-2 sm:gap-3 my-auto">
+
+    <!-- Top Bar -->
+    <div class="bg-white/95 backdrop-blur rounded-2xl shadow-lg border-4 border-yellow-400 px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xl sm:text-2xl">🏁</span>
+        <span class="font-bold text-slate-700 hidden sm:inline">MathRacer Junior</span>
+        <span id="game-level-badge" class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+          Level 1
+        </span>
+      </div>
+
+      <!-- Hitung Mundur Waktu -->
+      <div id="timer-box" class="flex items-center gap-1.5 sm:gap-2 bg-slate-900 text-yellow-400 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border-2 border-yellow-400 shadow-inner">
+        <span class="text-base sm:text-lg">⏱️</span>
+        <span class="text-[11px] sm:text-sm font-bold text-white uppercase">Waktu:</span>
+        <span id="timer-display" class="text-lg sm:text-2xl font-extrabold tabular-nums">100</span>
+        <span id="timer-unit" class="text-[11px] sm:text-xs font-bold text-slate-300">dtk</span>
+      </div>
+
+      <!-- Kontrol Suara & Keluar -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" id="btn-sound" onclick="toggleSound()" title="Suara"
+          class="p-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold text-base sm:text-lg transition">
+          🔊
+        </button>
+        <button type="button" onclick="confirmQuitGame()" title="Kembali ke Menu"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition">
+          ✖ Keluar
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Konfirmasi Keluar -->
+    <div id="quit-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center border-4 border-rose-400 shadow-2xl">
+        <div class="text-5xl mb-2">🛑</div>
+        <h3 class="text-xl font-extrabold text-slate-800 mb-1">Keluar dari Balapan?</h3>
+        <p class="text-sm text-slate-600 mb-5">Progres balapan saat ini akan dihentikan dan kembali ke menu utama.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="closeQuitModal()"
+            class="btn-game py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">
+            Lanjut Main
+          </button>
+          <button type="button" onclick="resetToSetup()"
+            class="btn-game py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">
+            Ya, Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Trek & Panel Soal -->
+    <div id="arenas-wrapper" class="grid grid-cols-1 gap-3 sm:gap-4">
+
+      <!-- ==================== ARENA PEMAIN 1 ==================== -->
+      <div id="arena-p1" class="bg-white/95 rounded-3xl shadow-xl border-4 border-blue-500 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="hud-p1-avatar" class="text-xl sm:text-2xl bg-white/20 p-1 rounded-full">👦</span>
+            <div>
+              <div id="hud-p1-name" class="font-bold text-sm sm:text-lg leading-tight">Pemain 1</div>
+              <div class="text-xs text-blue-100 flex flex-wrap items-center gap-2">
+                <span>Mobil Disalip: <b id="hud-p1-overtaken">0</b> / 10</span>
+                <span class="bg-white/20 px-2 py-0.5 rounded-full">Nyawa: <b id="hud-p1-lives">❤️❤️</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-yellow-400 text-slate-900 px-3 py-1 rounded-full font-extrabold shadow">
+            <span class="text-xs sm:text-sm">🏆 Posisi:</span>
+            <span id="hud-p1-rank" class="text-sm sm:text-xl">Ke-11</span>
+          </div>
+        </div>
+
+        <!-- Lintasan Balap Vertikal Pemain 1 -->
+        <div class="relative h-[430px] sm:h-[520px] w-full max-w-[360px] sm:max-w-[440px] mx-auto road-lane flex justify-center py-2 overflow-hidden" id="road-p1">
+          <div id="finish-line-p1" class="hidden absolute top-2 left-0 right-0 h-4 bg-white opacity-90 z-10"
+            style="background-image: repeating-linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), repeating-linear-gradient(45deg, #000 25%, #fff 25%, #fff 75%, #000 75%, #000); background-position: 0 0, 8px 8px; background-size: 16px 16px;">
+          </div>
+
+          <div id="overtaken-cars-p1" class="absolute inset-0 pointer-events-none z-10"></div>
+
+          <!-- Mobil Pemain 1 -->
+          <div id="car-p1" class="absolute z-20 transition-all duration-700 ease-out flex items-center justify-center" style="bottom: 6%; left: 32%;">
+            <span class="bg-blue-600 text-white text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md -mr-7 sm:-mr-8 z-30 border border-white/80 whitespace-nowrap" id="car-tag-p1">KAMU</span>
+            <div id="car-body-p1" class="relative car-vibrate flex flex-col items-center car-image-container">
+              <div id="car-sprite-p1"></div>
+              <div id="flame-p1" class="hidden -mt-6 text-xl sm:text-2xl animate-ping">🔥</div>
+            </div>
+          </div>
+
+          <!-- Mobil Lawan Aktif -->
+          <div id="rival-p1" class="absolute z-10 transition-all duration-700 ease-out flex items-center justify-center car-vibrate" style="bottom: 44%; left: 6%;">
+            <span id="rival-tag-p1" class="bg-amber-500 text-white text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md -mr-7 sm:-mr-8 z-20 border border-white/80 whitespace-nowrap">#10</span>
+            <div id="rival-img-p1" class="relative flex items-center justify-center car-image-container"></div>
+          </div>
+
+          <div id="overtake-fx-p1" class="hidden absolute top-2 inset-x-0 z-30 flex items-center justify-center pointer-events-none">
+            <span id="overtake-fx-text-p1" class="bg-yellow-400 text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full border-2 border-white shadow-lg animate-bounce">
+              ⚡ SALIP DARI KANAN! ⚡
+            </span>
+          </div>
+
+          <!-- Overlay Eliminasi Pemain 1 -->
+          <div id="eliminated-overlay-p1" class="hidden absolute inset-0 z-40 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+            <div class="text-5xl mb-2">💥</div>
+            <div class="bg-rose-600 text-white font-extrabold text-base sm:text-lg px-4 py-1.5 rounded-full border-2 border-white shadow-lg mb-1">
+              NYAWA HABIS!
+            </div>
+            <p class="text-white text-xs sm:text-sm font-semibold max-w-xs">
+              Menunggu pembalap lain menyelesaikan balapan...
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel Soal Pemain 1 -->
+        <div id="quiz-box-p1" class="p-3 bg-blue-50 flex flex-col items-center justify-center gap-2.5 border-t-2 border-blue-200">
+          <div class="flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-2xl border-2 border-blue-200 shadow-sm w-full max-w-md">
+            <span class="text-xs font-bold text-blue-500 uppercase tracking-wider">Soal <span id="q-num-p1">1</span>/10:</span>
+            <div id="question-p1" class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-wider">
+              3 + 4 = ?
+            </div>
+          </div>
+          <div id="options-p1" class="grid grid-cols-4 gap-2 w-full max-w-md"></div>
+        </div>
+      </div>
+
+      <!-- ==================== ARENA PEMAIN 2 ==================== -->
+      <div id="arena-p2" class="hidden bg-white/95 rounded-3xl shadow-xl border-4 border-rose-500 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-rose-600 to-pink-600 text-white px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="hud-p2-avatar" class="text-xl sm:text-2xl bg-white/20 p-1 rounded-full">👧</span>
+            <div>
+              <div id="hud-p2-name" class="font-bold text-sm sm:text-lg leading-tight">Pemain 2</div>
+              <div class="text-xs text-rose-100 flex flex-wrap items-center gap-2">
+                <span>Mobil Disalip: <b id="hud-p2-overtaken">0</b> / 10</span>
+                <span class="bg-white/20 px-2 py-0.5 rounded-full">Nyawa: <b id="hud-p2-lives">❤️❤️</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-yellow-400 text-slate-900 px-3 py-1 rounded-full font-extrabold shadow">
+            <span class="text-xs sm:text-sm">🏆 Posisi:</span>
+            <span id="hud-p2-rank" class="text-sm sm:text-xl">Ke-11</span>
+          </div>
+        </div>
+
+        <!-- Lintasan Balap Vertikal Pemain 2 -->
+        <div class="relative h-[430px] sm:h-[520px] w-full max-w-[360px] sm:max-w-[440px] mx-auto road-lane flex justify-center py-2 overflow-hidden" id="road-p2">
+          <div id="finish-line-p2" class="hidden absolute top-2 left-0 right-0 h-4 bg-white opacity-90 z-10"
+            style="background-image: repeating-linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), repeating-linear-gradient(45deg, #000 25%, #fff 25%, #fff 75%, #000 75%, #000); background-position: 0 0, 8px 8px; background-size: 16px 16px;">
+          </div>
+
+          <div id="overtaken-cars-p2" class="absolute inset-0 pointer-events-none z-10"></div>
+
+          <!-- Mobil Pemain 2 -->
+          <div id="car-p2" class="absolute z-20 transition-all duration-700 ease-out flex items-center justify-center" style="bottom: 6%; left: 32%;">
+            <span class="bg-rose-600 text-white text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md -mr-7 sm:-mr-8 z-30 border border-white/80 whitespace-nowrap" id="car-tag-p2">PEMAIN 2</span>
+            <div id="car-body-p2" class="relative car-vibrate flex flex-col items-center car-image-container">
+              <div id="car-sprite-p2"></div>
+              <div id="flame-p2" class="hidden -mt-6 text-xl sm:text-2xl animate-ping">🔥</div>
+            </div>
+          </div>
+
+          <!-- Mobil Lawan Aktif Pemain 2 -->
+          <div id="rival-p2" class="absolute z-10 transition-all duration-700 ease-out flex items-center justify-center car-vibrate" style="bottom: 44%; left: 6%;">
+            <span id="rival-tag-p2" class="bg-purple-600 text-white text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md -mr-7 sm:-mr-8 z-20 border border-white/80 whitespace-nowrap">#10</span>
+            <div id="rival-img-p2" class="relative flex items-center justify-center car-image-container"></div>
+          </div>
+
+          <div id="overtake-fx-p2" class="hidden absolute top-2 inset-x-0 z-30 flex items-center justify-center pointer-events-none">
+            <span id="overtake-fx-text-p2" class="bg-yellow-400 text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full border-2 border-white shadow-lg animate-bounce">
+              ⚡ SALIP DARI KANAN! ⚡
+            </span>
+          </div>
+
+          <!-- Overlay Eliminasi Pemain 2 -->
+          <div id="eliminated-overlay-p2" class="hidden absolute inset-0 z-40 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+            <div class="text-5xl mb-2">💥</div>
+            <div class="bg-rose-600 text-white font-extrabold text-base sm:text-lg px-4 py-1.5 rounded-full border-2 border-white shadow-lg mb-1">
+              NYAWA HABIS!
+            </div>
+            <p class="text-white text-xs sm:text-sm font-semibold max-w-xs">
+              Menunggu pembalap lain menyelesaikan balapan...
+            </p>
+          </div>
+        </div>
+
+        <!-- Panel Soal Pemain 2 -->
+        <div id="quiz-box-p2" class="p-3 bg-rose-50 flex flex-col items-center justify-center gap-2.5 border-t-2 border-rose-200">
+          <div class="flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-2xl border-2 border-rose-200 shadow-sm w-full max-w-md">
+            <span class="text-xs font-bold text-rose-500 uppercase tracking-wider">Soal <span id="q-num-p2">1</span>/10:</span>
+            <div id="question-p2" class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-wider">
+              5 + 2 = ?
+            </div>
+          </div>
+          <div id="options-p2" class="grid grid-cols-4 gap-2 w-full max-w-md"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       3. LAYAR HASIL AKHIR & PODIUM (RESULT SCREEN)
+       ===================================================================== -->
+  <div id="result-screen" class="hidden relative z-10 w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-yellow-400 p-6 sm:p-8 my-auto text-center">
+    <div id="result-icon" class="text-6xl mb-2 animate-bounce">🏆</div>
+    <h2 id="result-title" class="text-3xl sm:text-4xl font-extrabold text-slate-800 mb-1">Balapan Selesai!</h2>
+    <p id="result-subtitle" class="text-slate-600 font-medium mb-6">Hebat! Kamu telah menyelesaikan tantangan balap matematika.</p>
+
+    <div id="result-cards-container" class="grid grid-cols-1 gap-4 mb-6"></div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button type="button" onclick="playAgainSamePlayers()"
+        class="btn-game py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold text-lg">
+        🔄 Main Lagi
+      </button>
+      <button type="button" onclick="resetToSetup()"
+        class="btn-game py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-lg">
+        🏠 Ganti Pemain / Level
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. LOGIKA PERMAINAN (JAVASCRIPT)
+       ===================================================================== -->
+  <script>
+    const LEVEL_CONFIGS = {
+      1: {
+        level: 1,
+        label: 'Level 1',
+        mathDesc: '1 Angka + 1 Angka',
+        timeSeconds: 100,
+        timeLabel: '100 Detik'
+      },
+      2: {
+        level: 2,
+        label: 'Level 2',
+        mathDesc: '2 Angka + 1 Angka',
+        timeSeconds: 100,
+        timeLabel: '100 Detik'
+      },
+      3: {
+        level: 3,
+        label: 'Level 3',
+        mathDesc: '2 Angka + 2 Angka',
+        timeSeconds: 300, // 5 menit = 300 detik
+        timeLabel: '5 Menit (300 Detik)'
+      }
+    };
+
+    const GAME_CONFIG = {
+      totalCarsToOvertake: 10,
+      totalTimeSeconds: 100,
+      maxLives: 2
+    };
+
+    // Posisi horizontal mobil lawan yang tersebar merata dari sisi kiri hingga kanan jalan
+    const RIVAL_LANE_POSITIONS = [
+      { left: '4%',  side: 'left' },
+      { left: '46%', side: 'right' },
+      { left: '16%', side: 'left' },
+      { left: '36%', side: 'right' },
+      { left: '6%',  side: 'left' },
+      { left: '44%', side: 'right' },
+      { left: '24%', side: 'center' },
+      { left: '8%',  side: 'left' },
+      { left: '42%', side: 'right' },
+      { left: '14%', side: 'left' }
+    ];
+
+    const CAR_IMAGE_URL = 'https://iili.io/oB0FiVR.md.jpg';
+    let processedCarDataUrl = CAR_IMAGE_URL;
+
+    // Menghapus latar belakang putih/terang secara menyeluruh dari tepi gambar (Flood Fill + Edge Feathering)
+    function removeWhiteBackgroundFromCar(imageUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.onload = function () {
+          try {
+            const canvas = document.createElement('canvas');
+            const w = img.width;
+            const h = img.height;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+            const visited = new Uint8Array(w * h);
+            const isBackground = new Uint8Array(w * h);
+
+            function isLightBgPixel(idx) {
+              const p = idx * 4;
+              const r = data[p];
+              const g = data[p + 1];
+              const b = data[p + 2];
+              const maxVal = Math.max(r, g, b);
+              const minVal = Math.min(r, g, b);
+              return minVal > 185 && (maxVal - minVal) < 42;
+            }
+
+            const queue = new Int32Array(w * h);
+            let head = 0;
+            let tail = 0;
+
+            for (let x = 0; x < w; x++) {
+              const topIdx = x;
+              const botIdx = (h - 1) * w + x;
+              if (!visited[topIdx] && isLightBgPixel(topIdx)) {
+                visited[topIdx] = 1;
+                isBackground[topIdx] = 1;
+                queue[tail++] = topIdx;
+              }
+              if (!visited[botIdx] && isLightBgPixel(botIdx)) {
+                visited[botIdx] = 1;
+                isBackground[botIdx] = 1;
+                queue[tail++] = botIdx;
+              }
+            }
+
+            for (let y = 0; y < h; y++) {
+              const leftIdx = y * w;
+              const rightIdx = y * w + (w - 1);
+              if (!visited[leftIdx] && isLightBgPixel(leftIdx)) {
+                visited[leftIdx] = 1;
+                isBackground[leftIdx] = 1;
+                queue[tail++] = leftIdx;
+              }
+              if (!visited[rightIdx] && isLightBgPixel(rightIdx)) {
+                visited[rightIdx] = 1;
+                isBackground[rightIdx] = 1;
+                queue[tail++] = rightIdx;
+              }
+            }
+
+            while (head < tail) {
+              const curr = queue[head++];
+              const cx = curr % w;
+              const cy = (curr - cx) / w;
+
+              if (cx > 0) {
+                const n = curr - 1;
+                if (!visited[n] && isLightBgPixel(n)) {
+                  visited[n] = 1;
+                  isBackground[n] = 1;
+                  queue[tail++] = n;
+                }
+              }
+              if (cx < w - 1) {
+                const n = curr + 1;
+                if (!visited[n] && isLightBgPixel(n)) {
+                  visited[n] = 1;
+                  isBackground[n] = 1;
+                  queue[tail++] = n;
+                }
+              }
+              if (cy > 0) {
+                const n = curr - w;
+                if (!visited[n] && isLightBgPixel(n)) {
+                  visited[n] = 1;
+                  isBackground[n] = 1;
+                  queue[tail++] = n;
+                }
+              }
+              if (cy < h - 1) {
+                const n = curr + w;
+                if (!visited[n] && isLightBgPixel(n)) {
+                  visited[n] = 1;
+                  isBackground[n] = 1;
+                  queue[tail++] = n;
+                }
+              }
+            }
+
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                const idx = y * w + x;
+                const p = idx * 4;
+                if (isBackground[idx]) {
+                  data[p + 3] = 0;
+                } else {
+                  let touchesBg = false;
+                  for (let dy = -2; dy <= 2 && !touchesBg; dy++) {
+                    for (let dx = -2; dx <= 2; dx++) {
+                      const nx = x + dx;
+                      const ny = y + dy;
+                      if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                        if (isBackground[ny * w + nx]) {
+                          touchesBg = true;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  if (touchesBg) {
+                    const brightness = (data[p] + data[p + 1] + data[p + 2]) / 3;
+                    if (brightness > 165) {
+                      data[p + 3] = 0;
+                    } else if (brightness > 130) {
+                      data[p + 3] = Math.round(data[p + 3] * 0.45);
+                    }
+                  }
+                }
+              }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (err) {
+            resolve(imageUrl);
+          }
+        };
+        img.onerror = function () {
+          resolve(imageUrl);
+        };
+        img.src = imageUrl;
+      });
+    }
+
+    removeWhiteBackgroundFromCar(CAR_IMAGE_URL).then((cleanUrl) => {
+      processedCarDataUrl = cleanUrl;
+      document.querySelectorAll('.car-sprite').forEach((imgEl) => {
+        if (!imgEl.src.includes('placehold.co')) {
+          imgEl.src = processedCarDataUrl;
+          if (cleanUrl.startsWith('data:image/png')) {
+            imgEl.style.mixBlendMode = 'normal';
+          }
+        }
+      });
+    });
+
+    function createCarImageHTML(hueDeg, satVal, brightVal, fallbackHex, labelText) {
+      const filterStyle = `hue-rotate(${hueDeg}) saturate(${satVal}) brightness(${brightVal}) contrast(1.1) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55))`;
+      const isProcessed = processedCarDataUrl.startsWith('data:image/png');
+      const blendMode = isProcessed ? 'normal' : 'multiply';
+      return `
+        <div class="relative flex items-center justify-center car-image-container">
+          <img src="${processedCarDataUrl}"
+               alt="Mobil Balap ${labelText || ''}"
+               onerror="this.onerror=null;this.src='https://placehold.co/90x135/${fallbackHex}/ffffff?text=${encodeURIComponent(labelText || 'CAR')}';"
+               style="filter: ${filterStyle}; mix-blend-mode: ${blendMode};"
+               class="car-sprite">
+          ${labelText ? `<span class="absolute bottom-1 right-0 bg-white/95 text-slate-900 border-2 border-slate-700 text-[10px] sm:text-xs font-extrabold px-1.5 py-0.2 rounded-full shadow">${labelText}</span>` : ''}
+        </div>
+      `;
+    }
+
+    const PLAYER_CAR_COLORS = [
+      { id: 'blue',   name: 'Biru',   hue: '205deg', sat: '1.8', bright: '1.05', hex: '2563eb', bgClass: 'bg-blue-600' },
+      { id: 'red',    name: 'Merah',  hue: '340deg', sat: '1.9', bright: '1.05', hex: 'e11d48', bgClass: 'bg-rose-600' },
+      { id: 'green',  name: 'Hijau',  hue: '125deg', sat: '1.8', bright: '1.05', hex: '16a34a', bgClass: 'bg-green-600' },
+      { id: 'yellow', name: 'Kuning', hue: '50deg',  sat: '2.1', bright: '1.15', hex: 'eab308', bgClass: 'bg-yellow-400' },
+      { id: 'purple', name: 'Ungu',   hue: '275deg', sat: '1.8', bright: '1.05', hex: '7c3aed', bgClass: 'bg-purple-600' },
+      { id: 'orange', name: 'Oranye', hue: '22deg',  sat: '1.9', bright: '1.08', hex: 'ea580c', bgClass: 'bg-orange-500' }
+    ];
+
+    function renderColorPickers() {
+      [1, 2].forEach((p) => {
+        const container = document.getElementById(`p${p}-color-picker`);
+        if (!container) return;
+        container.innerHTML = '';
+
+        PLAYER_CAR_COLORS.forEach((colorObj) => {
+          const isSelected = gameState.players[p].carColor === colorObj.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = colorObj.name;
+          btn.onclick = () => selectCarColor(p, colorObj.id);
+          btn.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 text-xs font-bold transition ${
+            isSelected
+              ? 'border-slate-900 bg-white shadow-md scale-105 text-slate-900 ring-2 ring-yellow-400'
+              : 'border-slate-200 bg-white/80 hover:bg-white text-slate-600'
+          }`;
+          btn.innerHTML = `
+            <span class="w-4 h-4 rounded-full ${colorObj.bgClass} border border-black/20 inline-block"></span>
+            <span>${colorObj.name}</span>
+          `;
+          container.appendChild(btn);
+        });
+      });
+    }
+
+    function selectCarColor(playerNum, colorId) {
+      gameState.players[playerNum].carColor = colorId;
+      renderColorPickers();
+    }
+
+    function applySpritesToAllCars() {
+      [1, 2].forEach((p) => {
+        const spriteEl = document.getElementById(`car-sprite-p${p}`);
+        if (!spriteEl) return;
+        const chosenId = gameState.players[p].carColor || (p === 1 ? 'blue' : 'red');
+        const colorObj = PLAYER_CAR_COLORS.find((c) => c.id === chosenId) || PLAYER_CAR_COLORS[p - 1];
+        spriteEl.innerHTML = createCarImageHTML(colorObj.hue, colorObj.sat, colorObj.bright, colorObj.hex, `P${p}`);
+      });
+    }
+
+    let gameState = {
+      level: 1,
+      mode: 1,
+      timeLeft: 100,
+      startTimestamp: 0,
+      timerInterval: null,
+      isRunning: false,
+      soundEnabled: true,
+      players: {
+        1: { name: '', gender: '', carColor: 'blue', score: 0, lives: 2, wrongCount: 0, correctAnswer: 0, questionQueue: [], questionCursor: 0, finished: false, eliminated: false, elapsedTime: 0 },
+        2: { name: '', gender: '', carColor: 'red', score: 0, lives: 2, wrongCount: 0, correctAnswer: 0, questionQueue: [], questionCursor: 0, finished: false, eliminated: false, elapsedTime: 0 }
+      }
+    };
+
+    renderColorPickers();
+
+    // Fungsi memilih Level (1, 2, atau 3)
+    function selectLevel(lvl) {
+      gameState.level = lvl;
+      const cfg = LEVEL_CONFIGS[lvl];
+      GAME_CONFIG.totalTimeSeconds = cfg.timeSeconds;
+
+      [1, 2, 3].forEach((item) => {
+        const btn = document.getElementById(`btn-level-${item}`);
+        if (!btn) return;
+        if (item === lvl) {
+          btn.className = "btn-game flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-2xl border-4 border-emerald-500 bg-emerald-50 text-emerald-800 font-bold text-center";
+        } else {
+          btn.className = "btn-game flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold text-center";
+        }
+      });
+
+      document.getElementById('info-level-label').textContent = cfg.label;
+      document.getElementById('info-time-label').textContent = cfg.timeLabel;
+      document.getElementById('info-math-label').textContent = cfg.mathDesc;
+      document.getElementById('setup-error').classList.add('hidden');
+    }
+
+    // Format tampilan waktu untuk Timer HUD
+    function formatTimerHUD(seconds) {
+      if (seconds >= 60) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+      }
+      return `${seconds}`;
+    }
+
+    // Format tampilan durasi catatan waktu pada kartu hasil akhir
+    function formatElapsedDuration(secFloat) {
+      const val = Math.max(0.1, Number(secFloat));
+      if (val >= 60) {
+        const mins = Math.floor(val / 60);
+        const secs = (val % 60).toFixed(1);
+        return `${mins} mnt ${secs} dtk`;
+      }
+      return `${val.toFixed(1)} detik`;
+    }
+
+    const RIVAL_COLORS = [
+      { hue: '25deg',  sat: '1.8', bright: '1.05', badge: '#ea580c', hex: 'ea580c', name: 'Oranye' },
+      { hue: '275deg', sat: '1.8', bright: '1.05', badge: '#7c3aed', hex: '7c3aed', name: 'Ungu' },
+      { hue: '130deg', sat: '1.7', bright: '1.02', badge: '#059669', hex: '059669', name: 'Hijau' },
+      { hue: '52deg',  sat: '2.0', bright: '1.15', badge: '#ca8a04', hex: 'ca8a04', name: 'Kuning' },
+      { hue: '185deg', sat: '1.8', bright: '1.05', badge: '#0891b2', hex: '0891b2', name: 'Biru Laut' },
+      { hue: '315deg', sat: '1.8', bright: '1.08', badge: '#db2777', hex: 'db2777', name: 'Pink' },
+      { hue: '245deg', sat: '1.8', bright: '1.05', badge: '#4f46e5', hex: '4f46e5', name: 'Indigo' },
+      { hue: '90deg',  sat: '1.8', bright: '1.10', badge: '#65a30d', hex: '65a30d', name: 'Limau' },
+      { hue: '160deg', sat: '1.7', bright: '1.05', badge: '#0d9488', hex: '0d9488', name: 'Toska' },
+      { hue: '42deg',  sat: '2.2', bright: '1.18', badge: '#b45309', hex: 'b45309', name: 'Emas Juara' }
+    ];
+
+    function buildRivalCarImage(colorObj, carNumber) {
+      return createCarImageHTML(colorObj.hue, colorObj.sat, colorObj.bright, colorObj.hex, `#${carNumber}`);
+    }
+
+    // =========================================================================
+    // SISTEM SUARA MESIN MOBIL BALAP BERKELANJUTAN (HANYA SUARA MESIN)
+    // =========================================================================
+    let engineOsc = null;
+    let engineSubOsc = null;
+    let engineFilter = null;
+    let engineGain = null;
+    let engineRevTimeout = null;
+    let isEngineRunning = false;
+
+    function initEngineAudio() {
+      if (engineOsc || typeof Tone === 'undefined') return;
+      try {
+        engineFilter = new Tone.Filter({
+          frequency: 260,
+          type: 'lowpass',
+          rolloff: -24
+        });
+        engineGain = new Tone.Gain(0).toDestination();
+        engineFilter.connect(engineGain);
+
+        engineOsc = new Tone.Oscillator({
+          frequency: 62,
+          type: 'sawtooth'
+        }).connect(engineFilter);
+
+        engineSubOsc = new Tone.Oscillator({
+          frequency: 31,
+          type: 'square'
+        }).connect(engineFilter);
+      } catch (e) {}
+    }
+
+    function startEngineSound() {
+      if (typeof Tone === 'undefined') return;
+      try {
+        initEngineAudio();
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        if (engineOsc && !isEngineRunning) {
+          engineOsc.start();
+          if (engineSubOsc) engineSubOsc.start();
+          isEngineRunning = true;
+        }
+        if (engineGain && engineOsc && engineFilter) {
+          const now = Tone.now();
+          engineOsc.frequency.cancelScheduledValues(now);
+          engineOsc.frequency.setValueAtTime(64, now);
+          if (engineSubOsc) {
+            engineSubOsc.frequency.cancelScheduledValues(now);
+            engineSubOsc.frequency.setValueAtTime(32, now);
+          }
+          engineFilter.frequency.cancelScheduledValues(now);
+          engineFilter.frequency.setValueAtTime(320, now);
+          engineGain.gain.cancelScheduledValues(now);
+          engineGain.gain.rampTo(gameState.soundEnabled ? 0.34 : 0, 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function revEngineHigh() {
+      if (!gameState.soundEnabled || !isEngineRunning || !engineOsc || !engineFilter) return;
+      try {
+        if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const now = Tone.now();
+        clearTimeout(engineRevTimeout);
+
+        engineOsc.frequency.cancelScheduledValues(now);
+        engineOsc.frequency.rampTo(155, 0.14);
+
+        if (engineSubOsc) {
+          engineSubOsc.frequency.cancelScheduledValues(now);
+          engineSubOsc.frequency.rampTo(77.5, 0.14);
+        }
+
+        engineFilter.frequency.cancelScheduledValues(now);
+        engineFilter.frequency.rampTo(920, 0.14);
+
+        if (engineGain) {
+          engineGain.gain.cancelScheduledValues(now);
+          engineGain.gain.rampTo(0.45, 0.12);
+        }
+
+        engineRevTimeout = setTimeout(() => {
+          if (!isEngineRunning || !engineOsc || !engineFilter) return;
+          const t = Tone.now();
+          engineOsc.frequency.rampTo(68, 0.45);
+          if (engineSubOsc) engineSubOsc.frequency.rampTo(34, 0.45);
+          engineFilter.frequency.rampTo(340, 0.45);
+          if (engineGain && gameState.soundEnabled) {
+            engineGain.gain.rampTo(0.34, 0.4);
+          }
+        }, 700);
+      } catch (e) {}
+    }
+
+    function stopEngineSound() {
+      clearTimeout(engineRevTimeout);
+      try {
+        if (engineGain) {
+          engineGain.gain.rampTo(0, 0.2);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      if (gameState.isRunning && engineGain) {
+        engineGain.gain.rampTo(gameState.soundEnabled ? 0.34 : 0, 0.15);
+      }
+    }
+
+    function selectMode(mode) {
+      gameState.mode = mode;
+
+      const btn1 = document.getElementById('btn-mode-1');
+      const btn2 = document.getElementById('btn-mode-2');
+      const p2Card = document.getElementById('p2-form-card');
+
+      if (mode === 1) {
+        btn1.className = "btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-blue-500 bg-blue-50 text-blue-700 font-bold";
+        btn2.className = "btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold";
+        p2Card.classList.add('hidden');
+      } else {
+        btn2.className = "btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-rose-500 bg-rose-50 text-rose-700 font-bold";
+        btn1.className = "btn-game flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border-4 border-slate-200 bg-slate-50 text-slate-600 font-bold";
+        p2Card.classList.remove('hidden');
+      }
+      document.getElementById('setup-error').classList.add('hidden');
+    }
+
+    function selectGender(playerNum, gender) {
+      gameState.players[playerNum].gender = gender;
+
+      const boyBtn = document.getElementById(`p${playerNum}-boy`);
+      const girlBtn = document.getElementById(`p${playerNum}-girl`);
+      const activeColor = playerNum === 1 ? 'border-blue-600 bg-blue-600 text-white' : 'border-rose-600 bg-rose-600 text-white';
+      const inactiveColor = 'border-slate-300 bg-white text-slate-700';
+
+      if (gender === 'L') {
+        boyBtn.className = `py-2.5 px-2 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-1 transition ${activeColor}`;
+        girlBtn.className = `py-2.5 px-2 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-1 transition ${inactiveColor}`;
+      } else {
+        girlBtn.className = `py-2.5 px-2 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-1 transition ${activeColor}`;
+        boyBtn.className = `py-2.5 px-2 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-1 transition ${inactiveColor}`;
+      }
+      document.getElementById('setup-error').classList.add('hidden');
+    }
+
+    function validateAndStart() {
+      const p1Name = document.getElementById('p1-name').value.trim();
+      const p1Gender = gameState.players[1].gender;
+      const errorBox = document.getElementById('setup-error');
+
+      if (!p1Name || !p1Gender) {
+        errorBox.textContent = "⚠️ Pembalap 1 wajib mengisi Nama dan memilih Gender!";
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      if (gameState.mode === 2) {
+        const p2Name = document.getElementById('p2-name').value.trim();
+        const p2Gender = gameState.players[2].gender;
+        if (!p2Name || !p2Gender) {
+          errorBox.textContent = "⚠️ Pembalap 2 wajib mengisi Nama dan memilih Gender!";
+          errorBox.classList.remove('hidden');
+          return;
+        }
+        gameState.players[2].name = p2Name;
+      }
+
+      gameState.players[1].name = p1Name;
+      errorBox.classList.add('hidden');
+      startGame();
+    }
+
+    function getCurrentElapsedSeconds() {
+      if (!gameState.startTimestamp) return 0;
+      const elapsed = (Date.now() - gameState.startTimestamp) / 1000;
+      return Math.min(GAME_CONFIG.totalTimeSeconds, Number(elapsed.toFixed(1)));
+    }
+
+    function startGame() {
+      startEngineSound();
+
+      const levelCfg = LEVEL_CONFIGS[gameState.level] || LEVEL_CONFIGS[1];
+      GAME_CONFIG.totalTimeSeconds = levelCfg.timeSeconds;
+
+      try {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl && typeof docEl.requestFullscreen === 'function') {
+          docEl.requestFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+
+      if (gameState.mode === 2 && screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+
+      gameState.timeLeft = GAME_CONFIG.totalTimeSeconds;
+      gameState.startTimestamp = Date.now();
+      gameState.isRunning = true;
+
+      document.getElementById('game-level-badge').textContent = `${levelCfg.label} (${levelCfg.mathDesc})`;
+
+      for (let p = 1; p <= 2; p++) {
+        gameState.players[p].score = 0;
+        gameState.players[p].lives = GAME_CONFIG.maxLives;
+        gameState.players[p].wrongCount = 0;
+        gameState.players[p].finished = false;
+        gameState.players[p].eliminated = false;
+        gameState.players[p].elapsedTime = 0;
+        gameState.players[p].questionCursor = 0;
+        gameState.players[p].questionQueue = buildQuestionSet(gameState.level);
+      }
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      const gameScreenEl = document.getElementById('game-screen');
+      gameScreenEl.classList.remove('hidden');
+
+      const arenasWrapper = document.getElementById('arenas-wrapper');
+      const arenaP2 = document.getElementById('arena-p2');
+
+      if (gameState.mode === 2) {
+        gameScreenEl.classList.add('two-player-landscape');
+        arenasWrapper.className = 'grid grid-cols-2 gap-2 sm:gap-4 items-stretch w-full';
+        arenaP2.classList.remove('hidden');
+      } else {
+        gameScreenEl.classList.remove('two-player-landscape');
+        arenasWrapper.className = 'grid grid-cols-1 gap-3 sm:gap-4 max-w-2xl mx-auto w-full';
+        arenaP2.classList.add('hidden');
+      }
+
+      applySpritesToAllCars();
+      setupPlayerHUD(1);
+      generateQuestion(1);
+
+      if (gameState.mode === 2) {
+        setupPlayerHUD(2);
+        generateQuestion(2);
+      }
+
+      updateTimerDisplay();
+      clearInterval(gameState.timerInterval);
+      gameState.timerInterval = setInterval(() => {
+        if (!gameState.isRunning) return;
+
+        gameState.timeLeft--;
+        updateTimerDisplay();
+
+        if (gameState.timeLeft <= 0) {
+          endGame('time_up');
+        }
+      }, 1000);
+    }
+
+    function setupPlayerHUD(p) {
+      const player = gameState.players[p];
+      document.getElementById(`hud-p${p}-name`).textContent = player.name;
+      document.getElementById(`hud-p${p}-avatar`).textContent = player.gender === 'L' ? '👦' : '👧';
+      document.getElementById(`hud-p${p}-lives`).textContent = renderLivesIcons(player.lives);
+      document.getElementById(`car-tag-p${p}`).textContent = player.name.toUpperCase();
+      document.getElementById(`road-p${p}`).classList.remove('road-paused');
+      document.getElementById(`finish-line-p${p}`).classList.add('hidden');
+      document.getElementById(`rival-p${p}`).classList.remove('hidden');
+      document.getElementById(`eliminated-overlay-p${p}`).classList.add('hidden');
+      document.getElementById(`overtaken-cars-p${p}`).innerHTML = '';
+      updateTrackVisuals(p, false);
+    }
+
+    function renderLivesIcons(lives) {
+      const safeLives = Math.max(0, lives);
+      const lostLives = Math.max(0, GAME_CONFIG.maxLives - safeLives);
+      return '❤️'.repeat(safeLives) + '🖤'.repeat(lostLives);
+    }
+
+    function updateTimerDisplay() {
+      const timerEl = document.getElementById('timer-display');
+      const timerUnitEl = document.getElementById('timer-unit');
+      const timerBox = document.getElementById('timer-box');
+
+      timerEl.textContent = formatTimerHUD(gameState.timeLeft);
+      timerUnitEl.textContent = gameState.timeLeft >= 60 ? 'mnt' : 'dtk';
+
+      if (gameState.timeLeft <= 15) {
+        timerBox.classList.add('animate-pulse', 'border-red-500');
+        timerEl.classList.replace('text-yellow-400', 'text-red-400');
+      } else {
+        timerBox.classList.remove('animate-pulse', 'border-red-500');
+        timerEl.classList.replace('text-red-400', 'text-yellow-400');
+      }
+    }
+
+    // Membangun bank soal penjumlahan unik sesuai Level (1, 2, atau 3)
+    function buildQuestionSet(level) {
+      const shuffleArray = (arr) => {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+
+      const usedKeys = new Set();
+      const pool = [];
+
+      if (level === 1) {
+        // Level 1: 1 angka + 1 angka (1..9 + 1..9)
+        for (let a = 1; a <= 9; a++) {
+          for (let b = 1; b <= 9; b++) {
+            if (a + b >= 4) {
+              const key = `${a}+${b}`;
+              if (!usedKeys.has(key)) {
+                usedKeys.add(key);
+                pool.push({ a, b, answer: a + b });
+              }
+            }
+          }
+        }
+      } else if (level === 2) {
+        // Level 2: 2 angka + 1 angka (10..89 + 1..9)
+        while (pool.length < 35) {
+          const a = Math.floor(Math.random() * 80) + 10; // 10 - 89
+          const b = Math.floor(Math.random() * 9) + 1;   // 1 - 9
+          const key = `${a}+${b}`;
+          if (!usedKeys.has(key)) {
+            usedKeys.add(key);
+            pool.push({ a, b, answer: a + b });
+          }
+        }
+      } else {
+        // Level 3: 2 angka + 2 angka (10..49 + 10..49)
+        while (pool.length < 35) {
+          const a = Math.floor(Math.random() * 40) + 10; // 10 - 49
+          const b = Math.floor(Math.random() * 40) + 10; // 10 - 49
+          const key = `${a}+${b}`;
+          if (!usedKeys.has(key)) {
+            usedKeys.add(key);
+            pool.push({ a, b, answer: a + b });
+          }
+        }
+      }
+
+      return shuffleArray(pool);
+    }
+
+    function generateQuestion(p) {
+      const player = gameState.players[p];
+      if (!player.questionQueue || player.questionQueue.length === 0) {
+        player.questionQueue = buildQuestionSet(gameState.level);
+        player.questionCursor = 0;
+      }
+
+      const qIndex = player.questionCursor % player.questionQueue.length;
+      const currentQ = player.questionQueue[qIndex];
+      const { a, b, answer } = currentQ;
+
+      player.correctAnswer = answer;
+
+      const currentQNum = Math.min(player.score + 1, GAME_CONFIG.totalCarsToOvertake);
+      document.getElementById(`q-num-p${p}`).textContent = currentQNum;
+      document.getElementById(`question-p${p}`).textContent = `${a} + ${b} = ?`;
+
+      // Buat 3 pilihan pengecoh cerdas sesuai level
+      let choices = new Set([answer]);
+      const offsets = gameState.level === 3
+        ? [-10, -2, -1, 1, 2, 10, -11, 11]
+        : [-3, -2, -1, 1, 2, 3, 10, -10];
+
+      while (choices.size < 4) {
+        const randomOffset = offsets[Math.floor(Math.random() * offsets.length)];
+        const distractor = answer + randomOffset;
+        if (distractor >= 2 && distractor !== answer) {
+          choices.add(distractor);
+        }
+      }
+
+      const shuffledChoices = Array.from(choices).sort(() => Math.random() - 0.5);
+      const optionsContainer = document.getElementById(`options-p${p}`);
+      optionsContainer.innerHTML = '';
+
+      const btnTheme = p === 1
+        ? 'bg-white hover:bg-blue-100 border-blue-400 text-blue-900'
+        : 'bg-white hover:bg-rose-100 border-rose-400 text-rose-900';
+
+      shuffledChoices.forEach(num => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = num;
+        btn.className = `btn-game py-3 sm:py-3.5 rounded-2xl border-b-4 border-2 font-extrabold text-lg sm:text-2xl ${btnTheme}`;
+        btn.onclick = () => handleAnswer(p, num, btn);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(p, selectedValue, btnElement) {
+      if (!gameState.isRunning || gameState.players[p].finished || gameState.players[p].eliminated) return;
+
+      const player = gameState.players[p];
+
+      if (selectedValue === player.correctAnswer) {
+        revEngineHigh();
+        player.score++;
+        player.questionCursor++;
+        player.elapsedTime = getCurrentElapsedSeconds();
+
+        updateTrackVisuals(p, true);
+
+        if (player.score >= GAME_CONFIG.totalCarsToOvertake) {
+          player.finished = true;
+          player.elapsedTime = getCurrentElapsedSeconds();
+          setTimeout(() => {
+            endGame('first_place');
+          }, 700);
+        } else {
+          generateQuestion(p);
+        }
+      } else {
+        player.wrongCount++;
+        player.lives = Math.max(0, GAME_CONFIG.maxLives - player.wrongCount);
+        player.questionCursor++;
+        document.getElementById(`hud-p${p}-lives`).textContent = renderLivesIcons(player.lives);
+
+        const quizBox = document.getElementById(`quiz-box-p${p}`);
+        quizBox.classList.remove('shake-error');
+        void quizBox.offsetWidth;
+        quizBox.classList.add('shake-error');
+
+        btnElement.classList.add('bg-red-500', 'text-white', 'border-red-700');
+        setTimeout(() => {
+          btnElement.classList.remove('bg-red-500', 'text-white', 'border-red-700');
+        }, 350);
+
+        // Jika sudah 2 kali salah (nyawa habis)
+        if (player.wrongCount >= GAME_CONFIG.maxLives) {
+          player.eliminated = true;
+          player.elapsedTime = getCurrentElapsedSeconds();
+
+          // Hentikan jalan dan kunci panel soal khusus pemain yang kehabisan nyawa
+          document.getElementById(`road-p${p}`).classList.add('road-paused');
+          document.getElementById(`eliminated-overlay-p${p}`).classList.remove('hidden');
+          const optionBtns = document.querySelectorAll(`#options-p${p} button`);
+          optionBtns.forEach(b => {
+            b.disabled = true;
+            b.classList.add('opacity-50', 'cursor-not-allowed');
+          });
+
+          // Jika mode 1 Pemain, langsung akhiri permainan.
+          // Jika mode 2 Pemain, pemain yang lain tetap bisa melanjutkan permainan sampai selesai/habis nyawa/waktu habis.
+          if (gameState.mode === 1) {
+            setTimeout(() => {
+              endGame('out_of_lives');
+            }, 450);
+          } else {
+            const otherP = p === 1 ? 2 : 1;
+            if (gameState.players[otherP].eliminated || gameState.players[otherP].finished) {
+              setTimeout(() => {
+                endGame('out_of_lives');
+              }, 450);
+            }
+          }
+        } else {
+          generateQuestion(p);
+        }
+      }
+    }
+
+    function updateTrackVisuals(p, didOvertake) {
+      const player = gameState.players[p];
+      const score = player.score;
+      const currentRank = (GAME_CONFIG.totalCarsToOvertake + 1) - score;
+
+      document.getElementById(`hud-p${p}-overtaken`).textContent = score;
+      const rankEl = document.getElementById(`hud-p${p}-rank`);
+      rankEl.textContent = currentRank === 1 ? '🥇 Ke-1 (JUARA!)' : `Ke-${currentRank}`;
+
+      const carEl = document.getElementById(`car-p${p}`);
+      const carBodyEl = document.getElementById(`car-body-p${p}`);
+      const flameEl = document.getElementById(`flame-p${p}`);
+      const rivalEl = document.getElementById(`rival-p${p}`);
+      const rivalTagEl = document.getElementById(`rival-tag-p${p}`);
+      const rivalImgEl = document.getElementById(`rival-img-p${p}`);
+      const finishLine = document.getElementById(`finish-line-p${p}`);
+      const overtakenContainer = document.getElementById(`overtaken-cars-p${p}`);
+
+      const playerBottomPercent = score === 0 ? 6 : Math.min(24 + ((score - 1) * 1.1), 35);
+      carEl.style.bottom = `${playerBottomPercent}%`;
+      carEl.style.left = '25%';
+
+      overtakenContainer.innerHTML = '';
+      if (score > 0) {
+        const lastPassedIndex = score - 1;
+        const passedColor = RIVAL_COLORS[lastPassedIndex % RIVAL_COLORS.length];
+        const passedLane = RIVAL_LANE_POSITIONS[lastPassedIndex % RIVAL_LANE_POSITIONS.length];
+        const passedRank = GAME_CONFIG.totalCarsToOvertake - lastPassedIndex;
+        const passedBottom = Math.max(playerBottomPercent - 32, -8);
+
+        const passedDiv = document.createElement('div');
+        passedDiv.className = `absolute flex items-center justify-center car-vibrate ${didOvertake ? 'passed-slide-back' : ''}`;
+        passedDiv.style.bottom = `${passedBottom}%`;
+        passedDiv.style.left = passedLane.left;
+        passedDiv.style.zIndex = 12;
+        passedDiv.innerHTML = `
+          <span class="text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md -mr-7 sm:-mr-8 z-20 border border-white/80 whitespace-nowrap" style="background-color: ${passedColor.badge};">#${passedRank}</span>
+          ${buildRivalCarImage(passedColor, passedRank)}
+        `;
+        overtakenContainer.appendChild(passedDiv);
+
+        if (didOvertake) {
+          const overtakeSideClass = passedLane.side === 'left' ? 'overtake-right' : 'overtake-left';
+          const overtakeSideLabel = passedLane.side === 'left' ? '⚡ SALIP DARI KANAN! ⚡' : '⚡ SALIP DARI KIRI! ⚡';
+
+          carBodyEl.classList.remove('overtake-left', 'overtake-right');
+          void carBodyEl.offsetWidth;
+          carBodyEl.classList.add(overtakeSideClass);
+          flameEl.classList.remove('hidden');
+
+          const fxEl = document.getElementById(`overtake-fx-p${p}`);
+          const fxTextEl = document.getElementById(`overtake-fx-text-p${p}`);
+          if (fxTextEl) fxTextEl.textContent = overtakeSideLabel;
+          fxEl.classList.remove('hidden');
+
+          setTimeout(() => {
+            flameEl.classList.add('hidden');
+            fxEl.classList.add('hidden');
+          }, 850);
+        }
+      }
+
+      if (score < GAME_CONFIG.totalCarsToOvertake) {
+        const nextRivalRank = currentRank - 1;
+        const nextColor = RIVAL_COLORS[score % RIVAL_COLORS.length];
+        const nextLane = RIVAL_LANE_POSITIONS[score % RIVAL_LANE_POSITIONS.length];
+        const rivalBottomPercent = Math.min(playerBottomPercent + 38, 60);
+
+        rivalEl.classList.remove('hidden');
+        rivalEl.style.bottom = `${rivalBottomPercent}%`;
+        rivalEl.style.left = nextLane.left;
+        rivalTagEl.textContent = `#${nextRivalRank}`;
+        rivalTagEl.style.backgroundColor = nextColor.badge;
+        rivalImgEl.innerHTML = buildRivalCarImage(nextColor, nextRivalRank);
+
+        if (didOvertake) {
+          rivalEl.classList.remove('rival-enter');
+          void rivalEl.offsetWidth;
+          rivalEl.classList.add('rival-enter');
+        }
+      } else {
+        rivalEl.classList.add('hidden');
+        finishLine.classList.remove('hidden');
+      }
+    }
+
+    function endGame(reason) {
+      if (!gameState.isRunning) return;
+      gameState.isRunning = false;
+      clearInterval(gameState.timerInterval);
+      stopEngineSound();
+
+      const finalElapsed = getCurrentElapsedSeconds();
+      for (let p = 1; p <= gameState.mode; p++) {
+        if (!gameState.players[p].finished && !gameState.players[p].eliminated) {
+          gameState.players[p].elapsedTime = finalElapsed;
+        }
+      }
+
+      document.getElementById('road-p1').classList.add('road-paused');
+      if (gameState.mode === 2) {
+        document.getElementById('road-p2').classList.add('road-paused');
+      }
+
+      if (reason === 'first_place' && typeof confetti === 'function') {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+      }
+
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+
+      const titleEl = document.getElementById('result-title');
+      const subtitleEl = document.getElementById('result-subtitle');
+      const iconEl = document.getElementById('result-icon');
+      const lvlCfg = LEVEL_CONFIGS[gameState.level] || LEVEL_CONFIGS[1];
+
+      if (reason === 'first_place') {
+        iconEl.textContent = '🏆';
+        titleEl.textContent = 'GARIS FINISH TERCAPAI!';
+        subtitleEl.textContent = `Luar biasa! Tantangan ${lvlCfg.label} (${lvlCfg.mathDesc}) berhasil ditaklukkan!`;
+      } else if (reason === 'out_of_lives') {
+        iconEl.textContent = '💥';
+        titleEl.textContent = 'PERMAINAN BERAKHIR!';
+        subtitleEl.textContent = 'Kesempatan/nyawa telah habis setelah 2 kali salah menjawab.';
+      } else {
+        iconEl.textContent = '⏱️';
+        titleEl.textContent = `WAKTU ${lvlCfg.timeLabel.toUpperCase()} HABIS!`;
+        subtitleEl.textContent = 'Berikut hasil peringkat berdasarkan jumlah mobil yang berhasil disalip:';
+      }
+
+      renderResultCards();
+    }
+
+    function renderResultCards() {
+      const container = document.getElementById('result-cards-container');
+      container.innerHTML = '';
+
+      let activePlayers = [];
+      for (let p = 1; p <= gameState.mode; p++) {
+        const pl = gameState.players[p];
+        const raceRank = (GAME_CONFIG.totalCarsToOvertake + 1) - pl.score;
+        activePlayers.push({
+          id: p,
+          name: pl.name,
+          gender: pl.gender,
+          score: pl.score,
+          lives: pl.lives,
+          eliminated: pl.eliminated,
+          raceRank: raceRank,
+          elapsedTime: pl.elapsedTime
+        });
+      }
+
+      if (gameState.mode === 2) {
+        activePlayers.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+          return a.elapsedTime - b.elapsedTime;
+        });
+      }
+
+      activePlayers.forEach((pl, index) => {
+        const avatar = pl.gender === 'L' ? '👦' : '👧';
+        const borderTheme = pl.id === 1 ? 'border-blue-400 bg-blue-50' : 'border-rose-400 bg-rose-50';
+        const badgeTheme = pl.id === 1 ? 'bg-blue-600' : 'bg-rose-600';
+
+        let medal = '🚗';
+        let rankLabel = `Posisi Ke-${pl.raceRank}`;
+        if (pl.raceRank === 1) {
+          medal = '🥇';
+          rankLabel = 'JUARA 1 (Posisi Ke-1)';
+        } else if (pl.raceRank === 2) {
+          medal = '🥈';
+          rankLabel = 'Posisi Ke-2';
+        } else if (pl.raceRank === 3) {
+          medal = '🥉';
+          rankLabel = 'Posisi Ke-3';
+        }
+
+        let duelBadge = '';
+        if (gameState.mode === 2) {
+          const isTie = activePlayers[0].score === activePlayers[1].score &&
+                        activePlayers[0].elapsedTime === activePlayers[1].elapsedTime &&
+                        activePlayers[0].eliminated === activePlayers[1].eliminated;
+          if (isTie) {
+            duelBadge = `<span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full">🤝 SERI</span>`;
+          } else if (index === 0) {
+            duelBadge = `<span class="bg-emerald-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">👑 PEMENANG DUEL</span>`;
+          }
+        }
+
+        const timeDisplay = formatElapsedDuration(pl.elapsedTime);
+        const statusBadge = pl.eliminated
+          ? `<span class="bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-bold px-2 py-0.5 rounded-full">💥 Nyawa Habis</span>`
+          : '';
+
+        const cardHTML = `
+          <div class="p-4 sm:p-5 rounded-2xl border-4 ${borderTheme} flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
+            <div class="flex items-center gap-3 text-left">
+              <div class="text-4xl bg-white p-2 rounded-2xl shadow-sm">${avatar}</div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="${badgeTheme} text-white text-[10px] font-bold px-2 py-0.5 rounded-full">PEMAIN ${pl.id}</span>
+                  ${duelBadge}
+                  ${statusBadge}
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800">${pl.name}</h3>
+                <p class="text-xs sm:text-sm text-slate-600 font-semibold">
+                  Soal Benar: <span class="text-emerald-600 font-extrabold">${pl.score} dari 10</span> · Sisa Nyawa: <span class="font-extrabold">${renderLivesIcons(pl.lives)}</span>
+                </p>
+                <div class="mt-1.5 inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-indigo-700 shadow-xs">
+                  <span>⏱️ Catatan Waktu:</span>
+                  <span class="font-extrabold text-slate-900">${timeDisplay}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white px-5 py-3 rounded-2xl border-2 border-yellow-400 shadow-sm text-center min-w-[155px]">
+              <div class="text-3xl mb-0.5">${medal}</div>
+              <div class="text-xs font-bold text-slate-500 uppercase">Peringkat Akhir</div>
+              <div class="text-lg sm:text-xl font-extrabold text-slate-900">${rankLabel}</div>
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHTML);
+      });
+    }
+
+    function playAgainSamePlayers() {
+      startGame();
+    }
+
+    function confirmQuitGame() {
+      document.getElementById('quit-modal').classList.remove('hidden');
+    }
+
+    function closeQuitModal() {
+      document.getElementById('quit-modal').classList.add('hidden');
+    }
+
+    function resetToSetup() {
+      gameState.isRunning = false;
+      clearInterval(gameState.timerInterval);
+      stopEngineSound();
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+      try {
+        if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+      document.getElementById('quit-modal').classList.add('hidden');
+      const gameScreenEl = document.getElementById('game-screen');
+      gameScreenEl.classList.add('hidden');
+      gameScreenEl.classList.remove('two-player-landscape');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    }
+  </script>
+</body>
+  </html>
